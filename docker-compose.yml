@@ -1,0 +1,25 @@
+
+services:
+  web:
+    build: .
+    container_name: mailsort_web
+    command: python app.py
+    ports:
+      - "5000:5000"
+    environment:
+      DB_PATH: /app/data/emails.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  monitor:
+    build: .
+    container_name: mailsort_monitor
+    command: python email_monitor.py
+    environment:
+      DB_PATH: /app/data/emails.db
+    volumes:
+      - ./data:/app/data
+      - ./credentials.json:/app/credentials.json:ro
+      - ./token.json:/app/token.json
+    restart: unless-stopped

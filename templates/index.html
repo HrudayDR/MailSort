@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MailSort | Smart Inbox</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #202b3c;
+        }
+
+        header {
+            background: #17243a;
+            color: white;
+            padding: 22px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 25px;
+        }
+
+        .live {
+            color: #65e6a1;
+            font-size: 13px;
+        }
+
+        .container {
+            padding: 30px;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 23px;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px #e5e9f0;
+        }
+
+        .card p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin: 12px 0 0;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #dce2eb;
+            border-radius: 8px;
+            background: white;
+            font-size: 14px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #e5e9f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th, td {
+            padding: 17px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f5;
+        }
+
+        th {
+            background: #edf1f7;
+            color: #46556b;
+            font-size: 13px;
+        }
+
+        tr:hover {
+            background: #f8faff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .work { background: #dbeafe; color: #1d4ed8; }
+        .personal { background: #f3e8ff; color: #7e22ce; }
+        .promotions { background: #fef3c7; color: #92400e; }
+        .spam { background: #fee2e2; color: #b91c1c; }
+        .general { background: #e5e7eb; color: #374151; }
+
+        .high { color: #dc2626; font-weight: bold; }
+        .normal { color: #15803d; font-weight: bold; }
+
+        @media(max-width: 800px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>MailSort</h1>
+    <span class="live">● LIVE MONITORING</span>
+</header>
+
+<div class="container">
+
+    <h2>Inbox Overview</h2>
+    <p style="color:#718096">
+        Automated email classification and management
+    </p>
+
+    <div class="cards">
+
+        <div class="card">
+            <p>Total Emails</p>
+            <h2 id="totalEmails">0</h2>
+        </div>
+
+        <div class="card">
+            <p>High Priority</p>
+            <h2 id="highPriority">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Work Emails</p>
+            <h2 id="workEmails">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Spam Emails</p>
+            <h2 id="spamEmails">0</h2>
+        </div>
+
+    </div>
+
+    <h2>Email Management</h2>
+
+    <div class="toolbar">
+
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search sender or subject..."
+        >
+
+        <select id="categoryFilter">
+            <option value="All">All Categories</option>
+            <option value="Work">Work</option>
+            <option value="Personal">Personal</option>
+            <option value="Promotions">Promotions</option>
+            <option value="Spam">Spam</option>
+            <option value="General">General</option>
+        </select>
+
+        <select id="priorityFilter">
+            <option value="All">All Priorities</option>
+            <option value="High">High</option>
+            <option value="Normal">Normal</option>
+        </select>
+
+    </div>
+
+    <div class="table-wrapper">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Sender</th>
+                    <th>Subject</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+
+            <tbody id="emailTable">
+                <tr>
+                    <td colspan="5">Loading emails...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p style="color:#718096;font-size:12px;margin-top:15px">
+        Last synchronized: <span id="lastUpdated">Loading...</span>
+    </p>
+
+</div>
+
+<script>
+
+    let allEmails = [];
+
+    async function updateDashboard() {
+
+        try {
+
+            const response = await fetch("/api/emails");
+            allEmails = await response.json();
+
+            document.getElementById("totalEmails").textContent =
+                allEmails.length;
+
+            document.getElementById("highPriority").textContent =
+                allEmails.filter(e => e.priority === "High").length;
+
+            document.getElementById("workEmails").textContent =
+                allEmails.filter(e => e.category === "Work").length;
+
+            document.getElementById("spamEmails").textContent =
+                allEmails.filter(e => e.category === "Spam").length;
+
+            renderEmails();
+
+            document.getElementById("lastUpdated").textContent =
+                new Date().toLocaleTimeString();
+
+        } catch (error) {
+            console.error("Dashboard error:", error);
+        }
+
+    }
+
+    function renderEmails() {
+
+        const search = document.getElementById("searchInput")
+            .value.toLowerCase();
+
+        const category = document.getElementById("categoryFilter").value;
+        const priority = document.getElementById("priorityFilter").value;
+
+        const filtered = allEmails.filter(email => {
+
+            const matchesSearch =
+                email.sender.toLowerCase().includes(search) ||
+                email.subject.toLowerCase().includes(search);
+
+            const matchesCategory =
+                category === "All" || email.category === category;
+
+            const matchesPriority =
+                priority === "All" || email.priority === priority;
+
+            return matchesSearch && matchesCategory && matchesPriority;
+
+        });
+
+        const table = document.getElementById("emailTable");
+        table.innerHTML = "";
+
+        if (filtered.length === 0) {
+
+            table.innerHTML =
+                '<tr><td colspan="5">No matching emails found.</td></tr>';
+
+            return;
+        }
+
+        filtered.forEach(email => {
+
+            const row = document.createElement("tr");
+
+            const categoryClass =
+                email.category.toLowerCase();
+
+            row.innerHTML = `
+                <td>${email.id}</td>
+                <td></td>
+                <td></td>
+                <td><span class="badge ${categoryClass}"></span></td>
+                <td class="${email.priority.toLowerCase()}"></td>
+            `;
+
+            row.children[1].textContent = email.sender;
+            row.children[2].textContent = email.subject;
+            row.children[3].querySelector("span").textContent =
+                email.category;
+            row.children[4].textContent = email.priority;
+
+            table.appendChild(row);
+
+        });
+
+    }
+
+    document.getElementById("searchInput")
+        .addEventListener("input", renderEmails);
+
+    document.getElementById("categoryFilter")
+        .addEventListener("change", renderEmails);
+
+    document.getElementById("priorityFilter")
+        .addEventListener("change", renderEmails);
+
+    updateDashboard();
+
+    setInterval(updateDashboard, 5000);
+
+</script>
+
+</body>
+</html>
