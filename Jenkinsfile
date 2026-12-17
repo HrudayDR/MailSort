@@ -34,9 +34,19 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                echo 'Deploying MailSort'
-                bat 'docker compose down'
-                bat 'docker compose up -d --build'
+                echo 'Deploying MailSort with persistent data'
+
+                bat """
+                    set "MAILSORT_DATA_DIR=C:/Users/Hruday/OneDrive/Desktop/MailSort/data"
+                    set "MAILSORT_CREDENTIALS=C:/Users/Hruday/OneDrive/Desktop/MailSort/credentials.json"
+                    set "MAILSORT_TOKEN=C:/Users/Hruday/OneDrive/Desktop/MailSort/token.json"
+
+                    docker compose -p mailsort down
+                    if errorlevel 1 exit /b 1
+
+                    docker compose -p mailsort up -d --build
+                    if errorlevel 1 exit /b 1
+                """
             }
         }
     }
