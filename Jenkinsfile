@@ -10,6 +10,14 @@ pipeline {
             }
         }
 
+        stage('Install Dependencies') {
+            steps {
+                echo 'Installing MailSort dependencies'
+                bat 'python -m pip install -r requirements.txt'
+                bat 'python -m pip install pytest'
+            }
+        }
+
         stage('Test') {
             steps {
                 echo 'Running MailSort automated tests'
