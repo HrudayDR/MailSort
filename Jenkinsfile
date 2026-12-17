@@ -35,7 +35,8 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo 'Deploying MailSort'
-                bat 'docker compose up -d'
+                bat 'docker compose down'
+                bat 'docker compose up -d --build'
             }
         }
     }
