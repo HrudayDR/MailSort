@@ -9,7 +9,7 @@ services:
     environment:
       DB_PATH: /app/data/emails.db
     volumes:
-      - ./data:/app/data
+      - ${MAILSORT_DATA_DIR:-./data}:/app/data
     restart: unless-stopped
 
   monitor:
@@ -19,7 +19,7 @@ services:
     environment:
       DB_PATH: /app/data/emails.db
     volumes:
-      - ./data:/app/data
-      - ./credentials.json:/app/credentials.json:ro
-      - ./token.json:/app/token.json
+      - ${MAILSORT_DATA_DIR:-./data}:/app/data
+      - ${MAILSORT_CREDENTIALS:-./credentials.json}:/app/credentials.json:ro
+      - ${MAILSORT_TOKEN:-./token.json}:/app/token.json
     restart: unless-stopped
